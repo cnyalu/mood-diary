@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="jib8zzfgIZGirwMrC8Reju">
+<head data-page-node-id="ZeNJHB7xpBRfW4Dpip6RN3">
+<meta charset="UTF-8" data-page-node-id="RzqTxraq5FwPAq9x6tZp4K">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="xgsxDASjqHmlanmaRfL6jX">
+<meta name="theme-color" content="#F3F0E7">
+<meta name="color-scheme" content="light">
+<meta name="description" content="每一天，都值得被记下。">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="心情记事本">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<title>心情记事本</title>
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --sidebar-bg: #F3F0E7;
+    --card: #FFFEFA;
+    --ink: #514234;
+    --body: #776E63;
+    --ink-soft: #A09689;
+    --accent: #8F6B48;
+    --accent-soft: #EDE6D8;
+    --line: #E9E3D9;
+    --plant: #A5A88B;
+    --shadow: 0 1px 2px rgba(96, 74, 44, 0.04), 0 10px 26px rgba(96, 74, 44, 0.06);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+    background: var(--bg);
+    color: var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { display: flex; min-height: 100vh; }
+
+  /* ---------- 侧边栏 ---------- */
+  .sidebar {
+    width: 230px;
+    flex-shrink: 0;
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--line);
+    padding: 28px 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar .brand {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+    color: var(--ink);
+  }
+  .sidebar .brand-sub {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-bottom: 28px;
+    letter-spacing: 1px;
+  }
+  .side-label {
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 2px;
+    margin: 18px 8px 8px;
+    text-transform: uppercase;
+  }
+  .year-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    color: var(--ink);
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .year-item:hover { background: rgba(150, 104, 63, 0.1); }
+  .year-item.active { background: var(--accent-soft); font-weight: 600; }
+  .year-item .icon { font-size: 14px; }
+  .year-item .count {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .add-year {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .add-year:hover { background: rgba(150, 104, 63, 0.1); color: var(--accent); }
+
+  /* ---------- 上次导出提示 / 备份提醒 ---------- */
+  .export-status {
+    margin: 14px 4px 0;
+    padding: 11px 12px;
+    border: 1px solid rgba(216, 203, 182, 0.55);
+    border-radius: 11px;
+    background: rgba(255, 254, 250, 0.58);
+    font-size: 11px;
+    line-height: 1.65;
+    color: var(--ink-soft);
+    letter-spacing: 0.2px;
+  }
+  .export-status .exp-line { display: flex; align-items: center; gap: 6px; }
+  .export-status .exp-dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--plant);
+    box-shadow: 0 0 0 3px rgba(165, 168, 139, 0.16);
+  }
+  .export-status strong { color: var(--ink); font-weight: 500; }
+  .export-status .exp-sub { margin: 4px 0 0 12px; color: var(--ink-soft); }
+  .export-status.warn { background: #FBF5E9; border-color: #EADFC8; color: #9A7447; }
+  .export-status.warn .exp-dot { background: #C49A67; box-shadow: 0 0 0 3px rgba(196, 154, 103, 0.14); }
+  .export-status.warn strong { color: #8B643A; }
+
+  .backup-reminder {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding: 17px 20px;
+    overflow: hidden;
+    border: 1px solid #E4DCCB;
+    border-radius: 16px;
+    background: linear-gradient(118deg, #FBF8EF 0%, #F5F3E8 52%, #EDF0E2 100%);
+    box-shadow: 0 8px 24px rgba(96, 74, 44, 0.055);
+    animation: backupReminderIn 0.35s ease both;
+  }
+  .backup-reminder::after {
+    content: '';
+    position: absolute;
+    right: -30px;
+    top: -44px;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, rgba(165, 168, 139, 0.2), rgba(165, 168, 139, 0) 68%);
+    pointer-events: none;
+  }
+  .backup-reminder .br-icon {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(255, 253, 248, 0.9);
+    border: 1px solid #E7DFD0;
+    box-shadow: inset 0 0 0 4px rgba(245, 241, 231, 0.7);
+  }
+  .backup-reminder .br-copy { flex: 1; min-width: 0; position: relative; z-index: 1; }
+  .backup-reminder .br-title {
+    margin-bottom: 4px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.5px;
+  }
+  .backup-reminder .br-sub { font-size: 12px; line-height: 1.85; color: #8B7C67; }
+  .backup-reminder .br-btn {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border: 1px solid #D2C0A7;
+    border-radius: 999px;
+    background: rgba(255, 254, 250, 0.72);
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  }
+  .backup-reminder .br-btn:hover {
+    background: #FFFEF9;
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  @keyframes backupReminderIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .backup-reminder { animation: none; }
+  }
+
+  /* 导出成功轻提示 */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+    z-index: 100;
+    max-width: min(86vw, 420px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(81, 66, 52, 0.92);
+    color: #FFFDF8;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+    letter-spacing: 0.3px;
+    box-shadow: 0 10px 28px rgba(61, 48, 34, 0.22);
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- 主区域 ---------- */
+  .main { flex: 1; padding: 40px 48px 80px; max-width: 860px; margin: 0 auto; width: 100%; }
+  .crumb {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .crumb a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .crumb a:hover { text-decoration: underline; }
+
+  h1.page-title { font-size: 42px; letter-spacing: 2px; margin-bottom: 6px; color: var(--ink); }
+  .page-sub { color: var(--ink-soft); font-size: 14px; margin-bottom: 32px; }
+
+  /* ---------- 年份页 ---------- */
+  .year-hero {
+    border-radius: 16px;
+    padding: 56px 40px;
+    margin-bottom: 36px;
+    color: var(--ink);
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    isolation: isolate;
+  }
+  .year-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: url('assets/banner.jpg') center 38% / cover no-repeat;
+    filter: saturate(1.1) brightness(1.02);
+  }
+  .year-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(100deg,
+      rgba(247, 245, 240, 0.88) 0%,
+      rgba(247, 245, 240, 0.42) 45%,
+      rgba(247, 245, 240, 0.05) 100%);
+  }
+  .year-hero .big { font-size: 56px; font-weight: 700; letter-spacing: 4px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,255,255,0.75); }
+  .year-hero .small { font-size: 14px; color: #6B6053; margin-top: 8px; letter-spacing: 2px; }
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 14px;
+  }
+  .month-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 22px 18px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    box-shadow: var(--shadow);
+  }
+  .month-card:hover {
+    transform: translateY(-3px);
+    border-color: #CBCFB6;
+    box-shadow: 0 4px 8px rgba(96, 74, 44, 0.06), 0 12px 28px rgba(96, 74, 44, 0.1);
+  }
+  .month-card .m-num { font-size: 26px; font-weight: 700; color: var(--accent); }
+  .month-card .m-name { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  .month-card .m-count { font-size: 12px; color: var(--plant); margin-top: 12px; }
+
+  /* ---------- 月份页（日记卡片） ---------- */
+  .month-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .month-head h1.page-title { margin-bottom: 3px; }
+  .month-head .page-sub { margin-bottom: 0; }
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .btn:hover { opacity: 0.88; }
+  .btn.ghost {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .entry-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 26px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .entry-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(96, 74, 44, 0.05), 0 14px 30px rgba(96, 74, 44, 0.1);
+  }
+  .entry-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .entry-date { font-size: 17px; font-weight: 700; color: var(--ink); }
+  .entry-week { font-size: 12px; color: var(--ink-soft); margin-left: 10px; }
+  .ec-field { margin-bottom: 14px; }
+  .ec-field:last-child { margin-bottom: 0; }
+  .ec-label {
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--ink-soft);
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+  }
+  .ec-label svg { margin-right: 6px; flex-shrink: 0; }
+  .ec-text {
+    font-size: 14px;
+    line-height: 1.85;
+    color: var(--body);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .ec-text.clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ec-toggle {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--plant);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .ec-toggle:hover { text-decoration: underline; }
+  .ec-empty { color: #C4B9A6; font-size: 13px; }
+  .sprig {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 26px 8px;
+  }
+  .sprig::before, .sprig::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  .empty-tip {
+    text-align: center;
+    color: var(--ink-soft);
+    padding: 60px 20px;
+    font-size: 14px;
+    line-height: 2;
+  }
+
+  /* 心情标签 */
+  .tag {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    background: var(--accent-soft);
+    color: #5C4B33;
+    white-space: nowrap;
+  }
+
+  /* ---------- 日记详情页 ---------- */
+  .detail-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 34px 36px;
+    box-shadow: var(--shadow);
+  }
+  .detail-date-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .detail-date-line input[type="date"] {
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+    border: none;
+    background: transparent;
+    border-bottom: 2px dashed var(--line);
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+  .detail-date-line input[type="date"]:focus { outline: none; border-bottom-color: var(--accent); }
+  .weekday { font-size: 14px; color: var(--plant); }
+  .field-group { margin-top: 26px; }
+  .field-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .field-label .f-icon { width: 16px; text-align: center; }
+  textarea {
+    width: 100%;
+    min-height: 72px;
+    resize: vertical;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #FFFDF8;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--ink);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(143, 107, 72, 0.12);
+  }
+
+  /* 心情选择 */
+  .mood-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .mood-chip {
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: transform 0.1s;
+    user-select: none;
+  }
+  .mood-chip:hover { transform: scale(1.05); }
+  .mood-chip.selected { border-color: var(--accent); font-weight: 600; }
+  .mood-add {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    border: 1.5px dashed var(--line);
+    cursor: pointer;
+    background: transparent;
+    font-family: inherit;
+  }
+  .mood-add:hover { color: var(--accent); border-color: var(--accent); }
+  .mood-input {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1.5px solid var(--accent);
+    width: 110px;
+    background: #fff;
+  }
+  .mood-input:focus { outline: none; }
+
+  .save-state { font-size: 12px; color: var(--ink-soft); margin-top: 22px; text-align: right; min-height: 18px; }
+  .save-state.saved { color: var(--plant); }
+
+  .detail-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn.danger { background: transparent; color: #b06a5a; border: 1px solid #d8b4aa; }
+
+  /* ---------- 导入模块（独立数据迁移视图） ---------- */
+  .imp-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 26px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .imp-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+  }
+  .imp-title svg { margin-right: 8px; }
+  .file-drop {
+    display: block;
+    border: 1.5px dashed var(--line);
+    border-radius: 12px;
+    padding: 34px 20px;
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .file-drop:hover { border-color: var(--plant); background: #FBF8F1; }
+  .file-drop input { display: none; }
+  .map-row {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .map-row label { font-size: 13px; color: var(--body); }
+  .map-row select {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #FFFDF8;
+    color: var(--ink);
+    width: 100%;
+  }
+  .map-row select:focus { outline: none; border-color: var(--accent); }
+  .imp-stat { display: flex; gap: 12px; flex-wrap: wrap; margin: 14px 0; }
+  .imp-stat .s {
+    background: #F5F2E9;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 13px;
+    color: var(--body);
+  }
+  .imp-stat .s b { color: var(--ink); font-size: 17px; margin-right: 5px; }
+  .preview-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .preview-table th {
+    text-align: left;
+    color: var(--ink-soft);
+    font-weight: 400;
+    letter-spacing: 1px;
+    font-size: 12px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .preview-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    color: var(--body);
+    vertical-align: top;
+    word-break: break-word;
+  }
+  .preview-table tr:last-child td { border-bottom: none; }
+  .imp-error { background: #FAF0EC; border: 1px solid #E8CFC5; color: #A55A44; border-radius: 10px; padding: 12px 16px; font-size: 13px; line-height: 1.8; margin-top: 12px; }
+  .imp-warn { background: #FBF6E9; border: 1px solid #EAE0C4; color: #8A7B4D; border-radius: 10px; padding: 12px 16px; font-size: 13px; line-height: 1.8; margin-bottom: 14px; }
+  .imp-ok { background: #F2F5EE; border: 1px solid #D5DAC4; color: #6F7A5B; border-radius: 10px; padding: 12px 16px; font-size: 13px; line-height: 1.8; margin-bottom: 14px; }
+  .imp-skip-list { max-height: 150px; overflow-y: auto; font-size: 12px; color: var(--ink-soft); margin-top: 8px; line-height: 1.9; }
+  .imp-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+  /* 顶部汉堡（移动端） */
+  .menu-btn {
+    display: none;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 60;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .mask { display: none; }
+
+  @media (max-width: 760px) {
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0;
+      z-index: 50;
+      transform: translateX(-100%);
+      transition: transform 0.25s;
+      box-shadow: 4px 0 20px rgba(0,0,0,0.1);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .mask.show {
+      display: block;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.25);
+      z-index: 40;
+    }
+    .menu-btn { display: block; }
+    body.sidebar-open .menu-btn { display: none; }
+    .main { padding: 64px 16px 60px; max-width: 100%; }
+    h1.page-title { font-size: 30px; }
+    .month-head { align-items: center; }
+    .entry-card { padding: 18px 16px; }
+    .entry-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+    .imp-card { padding: 18px 16px; }
+    .map-row { grid-template-columns: 1fr; gap: 4px; }
+    .preview-table td, .preview-table th { padding: 7px 6px; }
+    .detail-card { padding: 22px 18px; }
+    .backup-reminder { flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 14px 15px; }
+    .backup-reminder .br-icon { width: 40px; height: 40px; }
+    .backup-reminder .br-copy { flex: 1 1 calc(100% - 56px); }
+    .backup-reminder .br-btn { width: 100%; padding: 10px 16px; }
+  }
+</style>
+</head>
+<body data-page-node-id="5LG3U3e7GZgX2LRLSRFKEF">
+<button class="menu-btn" id="menuBtn" data-page-node-id="7TJYAB1DXjxH3Zv2EpTd9d">☰</button>
+<div class="mask" id="mask" data-page-node-id="Ug2NAKmJ30SAqzmnDhJJIg"></div>
+<div class="app" data-page-node-id="i9aBhR1QlWjh6DldUR4hZI">
+  <aside class="sidebar" id="sidebar" data-page-node-id="v71N56pVnGxBXoipsVjam4">
+    <div class="brand" data-page-node-id="5VMYvAsWBIKAjnPigTvBdp">心情记事本</div>
+    <div class="brand-sub" data-page-node-id="3ljRMtrm0N3nMwz1xUNJkB">每一天，都值得被记下</div>
+    <div class="side-label" data-page-node-id="mCqtP2zaYgAUWzC5heTTqM">我的年份</div>
+    <div id="yearList" data-page-node-id="rBBgh17NdiNENy5WUZAdai"></div>
+    <div class="add-year" id="addYearBtn" data-page-node-id="SPG8AE4os6c8TSlBdLQpsL">＋ 添加年份</div>
+    <div class="side-label">数据迁移</div>
+    <div class="add-year" id="exportBtn">⇧ 导出备份</div>
+    <div class="add-year" id="importBtn">⇩ 导入历史日记</div>
+    <div class="export-status" id="exportStatus" hidden></div>
+  </aside>
+  <main class="main" id="main" data-page-node-id="4jvCw1HOE7NSNgpb6Q4yBu"></main>
+</div>
+
+<script>
+/* ================= 数据层（localStorage） ================= */
+const STORE_KEY = 'mood-diary-v1';
+const LAST_EXPORT_KEY = 'mood-diary-v1-last-export';
+const BACKUP_REMINDER_DAYS = 60;
+const FIELD_DEFS = [
+  { key: 'f1', label: '小心思' },
+  { key: 'f2', label: '再说点什么吧' },
+  { key: 'f3', label: '还有就是' },
+  { key: 'f4', label: '随便写写' },
+];
+const MOOD_COLORS = ['#EDE3C8', '#DDE3CB', '#E7DBD2', '#EFD9CE', '#DCE4D2', '#EFE8C8', '#E3DCC9', '#DDE2DA'];
+const DEFAULT_MOODS = ['开心', '平静', '一般', '烦躁', '难过', '期待'];
+
+const LEAF_ICON = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 9.5 Q 2.5 4 9.5 2.5 Q 9.5 8 4.5 9.5" stroke="#A5A88B" stroke-width="1.1" stroke-linecap="round"/><path d="M3.5 8.5 Q 6 6 8.5 3.5" stroke="#A5A88B" stroke-width="0.8" fill="none"/></svg>`;
+const SPRIG = `<svg width="84" height="22" viewBox="0 0 84 22" fill="none"><path d="M4 14 Q 42 4 80 14" stroke="#B9BCA2" stroke-width="1.1" fill="none"/><ellipse cx="22" cy="9" rx="5.5" ry="2.8" transform="rotate(-22 22 9)" fill="#C6C9AF"/><ellipse cx="42" cy="7.5" rx="5.5" ry="2.8" transform="rotate(-6 42 7.5)" fill="#C6C9AF"/><ellipse cx="62" cy="9" rx="5.5" ry="2.8" transform="rotate(12 62 9)" fill="#C6C9AF"/></svg>`;
+
+let store = loadStore();
+
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.entries && s.moods) {
+        s.years = s.years || [];
+        // 旧数据迁移：一天一条 → 一天一个数组，原有字段全部保留
+        let migrated = false;
+        Object.keys(s.entries).forEach(k => {
+          if (!Array.isArray(s.entries[k])) { s.entries[k] = [s.entries[k]]; migrated = true; }
+        });
+        if (migrated) localStorage.setItem(STORE_KEY, JSON.stringify(s));
+        return s;
+      }
+    }
+  } catch (e) {}
+  return { entries: {}, years: [], moods: DEFAULT_MOODS.map((name, i) => ({ name, color: MOOD_COLORS[i % MOOD_COLORS.length] })) };
+}
+function saveStore() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+function getEntries(date) { return store.entries[date] || []; }
+function getEntry(date, idx) { return getEntries(date)[idx] || null; }
+function setEntry(date, idx, data) {
+  const arr = store.entries[date] || (store.entries[date] = []);
+  arr[idx] = data;
+  saveStore();
+}
+function moodColor(name) {
+  const m = store.moods.find(m => m.name === name);
+  return m ? m.color : '#e9dcc8';
+}
+function pad(n) { return String(n).padStart(2, '0'); }
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+const WEEK_CN = ['日', '一', '二', '三', '四', '五', '六'];
+function weekdayOf(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return '星期' + WEEK_CN[d.getDay()];
+}
+function fmtDateCN(dateStr) {
+  const [y, m, d] = dateStr.split('-');
+  return `${y}年${Number(m)}月${Number(d)}日`;
+}
+
+/* ---------- 导出时间与提醒 ---------- */
+function totalEntries() {
+  return Object.values(store.entries).reduce((n, arr) => n + arr.length, 0);
+}
+function getLastExportAt() {
+  try {
+    const v = Number(localStorage.getItem(LAST_EXPORT_KEY));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  } catch (e) { return null; }
+}
+function setLastExportAt(ts) {
+  try { localStorage.setItem(LAST_EXPORT_KEY, String(ts)); } catch (e) {}
+}
+function exportDaysAgo(ts) {
+  return Math.max(0, Math.floor((Date.now() - ts) / 86400000));
+}
+function fmtExportDate(ts, withTime) {
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return '';
+  const sameDay = d.toDateString() === new Date().toDateString();
+  if (sameDay) return withTime ? `今天 ${pad(d.getHours())}:${pad(d.getMinutes())}` : '今天';
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+}
+function backupInfo() {
+  const total = totalEntries();
+  if (!total) return null;
+  const last = getLastExportAt();
+  if (!last) return { kind: 'never', total };
+  const days = exportDaysAgo(last);
+  if (days > BACKUP_REMINDER_DAYS) return { kind: 'stale', total, days, last };
+  return { kind: 'ok', total, days, last };
+}
+function isMobileDevice() {
+  const ua = navigator.userAgent || '';
+  return /Android|iPhone|iPad|iPod/i.test(ua)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function canShareBackupFile(file) {
+  try {
+    return isMobileDevice()
+      && typeof navigator.share === 'function'
+      && typeof navigator.canShare === 'function'
+      && !!file
+      && navigator.canShare({ files: [file] });
+  } catch (e) { return false; }
+}
+let toastTimer = null;
+function showToast(msg) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+/* ================= 路由与渲染 ================= */
+const main = document.getElementById('main');
+let state = { view: 'year', year: new Date().getFullYear() };
+
+function navTo(s) {
+  state = s;
+  render();
+  closeSidebar();
+  window.scrollTo(0, 0);
+}
+
+function allYears() {
+  const ys = new Set([new Date().getFullYear(), ...store.years]);
+  Object.keys(store.entries).forEach(k => ys.add(Number(k.slice(0, 4))));
+  return [...ys].sort((a, b) => b - a);
+}
+function countOf(year, month) {
+  const prefix = month ? `${year}-${pad(month)}` : `${year}-`;
+  return Object.keys(store.entries)
+    .filter(k => k.startsWith(prefix))
+    .reduce((n, k) => n + store.entries[k].length, 0);
+}
+
+function render() {
+  renderSidebar();
+  if (state.view === 'year') renderYear(state.year);
+  else if (state.view === 'month') renderMonth(state.year, state.month);
+  else if (state.view === 'day') renderDay(state.date, state.idx || 0);
+  else if (state.view === 'import') renderImport();
+}
+
+function renderSidebar() {
+  const box = document.getElementById('yearList');
+  box.innerHTML = '';
+  allYears().forEach(y => {
+    const div = document.createElement('div');
+    div.className = 'year-item' + ((state.view !== 'day' && state.year === y) || (state.view === 'day' && state.date.startsWith(y + '-')) ? ' active' : '');
+    div.innerHTML = `<span class="icon">📖</span><span>${y} 年</span><span class="count">${countOf(y)} 篇</span>`;
+    div.onclick = () => navTo({ view: 'year', year: y });
+    box.appendChild(div);
+  });
+  const status = document.getElementById('exportStatus');
+  if (status) {
+    const info = backupInfo();
+    if (!info) {
+      status.hidden = true;
+      status.innerHTML = '';
+    } else {
+      status.hidden = false;
+      status.classList.toggle('warn', info.kind === 'stale' || info.kind === 'never');
+      if (info.kind === 'never') {
+        status.innerHTML = `<div class="exp-line"><span class="exp-dot"></span><span>还没有导出过备份</span></div><div class="exp-sub">导出一份，放到电脑里更安心</div>`;
+      } else if (info.kind === 'stale') {
+        status.innerHTML = `<div class="exp-line"><span class="exp-dot"></span><span>上次导出 · <strong>${fmtExportDate(info.last, true)}</strong></span></div><div class="exp-sub">已经 ${info.days} 天啦，记得备份</div>`;
+      } else {
+        status.innerHTML = `<div class="exp-line"><span class="exp-dot"></span><span>上次导出 · <strong>${fmtExportDate(info.last, true)}</strong></span></div>`;
+      }
+    }
+  }
+}
+
+document.getElementById('addYearBtn').onclick = () => {
+  const v = prompt('想添加哪一年？（例如 2027）', String(new Date().getFullYear() + 1));
+  if (!v) return;
+  const y = parseInt(v, 10);
+  if (!y || y < 1900 || y > 2200) { alert('请输入有效年份~'); return; }
+  if (!store.years.includes(y)) { store.years.push(y); saveStore(); }
+  navTo({ view: 'year', year: y });
+};
+document.getElementById('importBtn').onclick = () => navTo({ view: 'import' });
+function renderBackupReminder() {
+  const old = document.getElementById('backupReminder');
+  if (old) old.remove();
+  const info = backupInfo();
+  if (!info || info.kind === 'ok') return;
+  const title = info.kind === 'never' ? '这些心情还没有备份过' : `上次导出是 ${info.days} 天前`;
+  const sub = info.kind === 'never'
+    ? '导出一份备份文件，传到电脑里留个底。'
+    : '日记还只在这台手机上。现在导出一份，传到电脑里收好。';
+  main.insertAdjacentHTML('afterbegin', `
+    <div class="backup-reminder" id="backupReminder" role="status">
+      <div class="br-icon" aria-hidden="true">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+          <path d="M5.5 18.5C5.5 11.5 10 6.2 18.5 5.2C18.5 13.5 13 18.5 5.5 18.5Z" stroke="#A5A88B" stroke-width="1.3" fill="rgba(165,168,139,0.13)"/>
+          <path d="M5.8 18.3C9.2 14 12.2 11 16 8.4" stroke="#A5A88B" stroke-width="1.1" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="br-copy">
+        <div class="br-title">${title}</div>
+        <div class="br-sub">${sub}</div>
+      </div>
+      <button class="br-btn" type="button" onclick="exportBackup()">立即导出</button>
+    </div>`);
+}
+function markExported() {
+  setLastExportAt(Date.now());
+  renderSidebar();
+  renderBackupReminder();
+}
+async function exportBackup() {
+  const total = totalEntries();
+  if (!total && !confirm('还没有日记记录，仍要导出空备份吗？')) return;
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const name = `mood-diary-backup-${stamp}.json`;
+  const snapshot = JSON.stringify(store, null, 2);
+  try { localStorage.setItem('mood-diary-v1-backup', snapshot); } catch (e) {}
+
+  let file = null;
+  try {
+    if (typeof File !== 'undefined') file = new File([snapshot], name, { type: 'application/json' });
+  } catch (e) {}
+  if (canShareBackupFile(file)) {
+    try {
+      await navigator.share({ files: [file], title: '心情记事本备份' });
+      if (total) markExported();
+      showToast('备份已导出，记得传到电脑上保存');
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  try {
+    const blob = new Blob([snapshot], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (total) markExported();
+    showToast('备份文件已导出，记得传到电脑上保存');
+  } catch (err) {
+    alert('导出失败：' + err.message);
+  }
+}
+document.getElementById('exportBtn').onclick = exportBackup;
+
+/* ---------- 年份页 ---------- */
+function renderYear(year) {
+  const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+  const total = countOf(year);
+  let cards = '';
+  for (let m = 1; m <= 12; m++) {
+    const c = countOf(year, m);
+    cards += `
+      <div class="month-card" onclick="navTo({view:'month', year:${year}, month:${m}})">
+        <div class="m-num">${m}月</div>
+        <div class="m-name">${monthNames[m - 1]}</div>
+        <div class="m-count">${c ? c + ' 篇记录' : '还没有记录'}</div>
+      </div>`;
+  }
+  main.innerHTML = `
+    <div class="crumb"><a onclick="navTo({view:'year', year:${new Date().getFullYear()}})">心情记事本</a> / ${year}</div>
+    <div class="year-hero">
+      <div class="big">${year}</div>
+      <div class="small">共写下 ${total} 篇心情 · 12 个月的故事</div>
+    </div>
+    <div class="month-grid">${cards}</div>`;
+  renderBackupReminder();
+}
+
+/* ---------- 月份页（日记卡片） ---------- */
+function renderMonth(year, month) {
+  const prefix = `${year}-${pad(month)}`;
+  const dates = Object.keys(store.entries).filter(k => k.startsWith(prefix)).sort();
+  const total = dates.reduce((n, k) => n + store.entries[k].length, 0);
+  let body;
+  if (total === 0) {
+    body = `<div class="empty-tip">这个月还空空的<br>点右上角「写一篇」，记下今天的心情吧</div>`;
+  } else {
+    const cards = [];
+    dates.forEach(d => {
+      const arr = store.entries[d];
+      arr.forEach((e, idx) => {
+        const mood = e.mood ? `<span class="tag" style="background:${moodColor(e.mood)}">${escapeHtml(e.mood)}</span>` : '';
+        const fields = FIELD_DEFS.map(f => {
+          const t = (e[f.key] || '').trim();
+          if (!t) return '';
+          return `<div class="ec-field">
+            <div class="ec-label">${LEAF_ICON}${f.label}</div>
+            <div class="ec-text clamp">${escapeHtml(t)}</div>
+            <button class="ec-toggle" onclick="event.stopPropagation(); toggleField(this)">展开全文</button>
+          </div>`;
+        }).filter(Boolean).join('');
+        cards.push(`
+        <div class="entry-card" onclick="navTo({view:'day', date:'${d}', idx:${idx}})">
+          <div class="entry-head">
+            <div>
+              <span class="entry-date">${Number(d.split('-')[1])}月${Number(d.split('-')[2])}日</span>
+              <span class="entry-week">${weekdayOf(d)}${arr.length > 1 ? ` · 第 ${idx + 1} 篇` : ''}</span>
+            </div>
+            ${mood}
+          </div>
+          ${fields || '<div class="ec-empty">（还没有写内容）</div>'}
+        </div>`);
+      });
+    });
+    body = cards.join(`<div class="sprig">${SPRIG}</div>`);
+  }
+  const t = todayStr();
+  const defaultDate = t.startsWith(prefix) ? t : `${prefix}-01`;
+  const newIdx = getEntries(defaultDate).length;
+  main.innerHTML = `
+    <div class="crumb">
+      <a onclick="navTo({view:'year', year:${year}})">${year} 年</a> / ${month} 月
+    </div>
+    <div class="month-head">
+      <div>
+        <h1 class="page-title">${month} 月</h1>
+        <div class="page-sub">这个月写了 ${total} 篇</div>
+      </div>
+      <button class="btn" onclick="navTo({view:'day', date:'${defaultDate}', idx:${newIdx}})">＋ 写一篇</button>
+    </div>
+    ${body}`;
+  // 文字不超过 3 行的字段隐藏展开按钮
+  document.querySelectorAll('.ec-text.clamp').forEach(el => {
+    if (el.scrollHeight <= el.clientHeight + 2) {
+      el.classList.remove('clamp');
+      el.parentElement.querySelector('.ec-toggle').style.display = 'none';
+    }
+  });
+  renderBackupReminder();
+}
+
+function toggleField(btn) {
+  const t = btn.parentElement.querySelector('.ec-text');
+  t.classList.toggle('clamp');
+  btn.textContent = t.classList.contains('clamp') ? '展开全文' : '收起';
+}
+
+/* ---------- 日记详情页 ---------- */
+function renderDay(date, idx, draft) {
+  idx = idx || 0;
+  const arr = getEntries(date);
+  const saved = arr[idx] || {};
+  const exists = idx < arr.length;
+  const e = { mood: saved.mood || '', f1: saved.f1 || '', f2: saved.f2 || '', f3: saved.f3 || '', f4: saved.f4 || '' };
+  if (draft) {
+    e.mood = draft.mood;
+    FIELD_DEFS.forEach(f => { e[f.key] = draft.fields[f.key] || ''; });
+  }
+  curMood = e.mood;
+  curIdx = idx;
+  const [y, m] = date.split('-').map(Number);
+  const totalShown = Math.max(arr.length, idx + 1);
+  const chips = store.moods.map(md => `
+    <span class="mood-chip ${e.mood === md.name ? 'selected' : ''}"
+          style="background:${md.color}"
+          data-mood="${escapeHtml(md.name)}"
+          onclick="pickMood(this.dataset.mood)">${escapeHtml(md.name)}</span>`).join('');
+  const fields = FIELD_DEFS.map(f => `
+    <div class="field-group">
+      <div class="field-label"><span class="f-icon">${LEAF_ICON}</span>${f.label}</div>
+      <textarea id="fld-${f.key}" placeholder="写点什么…">${escapeHtml(e[f.key] || '')}</textarea>
+    </div>`).join('');
+
+  main.innerHTML = `
+    <div class="crumb">
+      <a onclick="navTo({view:'year', year:${y}})">${y} 年</a> /
+      <a onclick="navTo({view:'month', year:${y}, month:${m}})">${m} 月</a> /
+      ${Number(date.split('-')[2])} 日
+    </div>
+    <div class="month-head">
+      <div>
+        <h1 class="page-title">今日一记</h1>
+        <div class="page-sub">第 ${idx + 1} 篇 · 当天共 ${totalShown} 篇</div>
+      </div>
+      <button class="btn ghost" onclick="addAnother()">＋ 再写一篇</button>
+    </div>
+    <div class="detail-card">
+      <div class="detail-date-line">
+        <input type="date" id="datePicker" value="${date}">
+        <span class="weekday" id="weekday">${weekdayOf(date)}</span>
+      </div>
+      <div class="field-group">
+        <div class="field-label"><span class="f-icon">${LEAF_ICON}</span>心情</div>
+        <div class="mood-row" id="moodRow">
+          ${chips}
+          <button class="mood-add" id="moodAddBtn">＋ 新建心情</button>
+        </div>
+      </div>
+      ${fields}
+      <div class="save-state" id="saveState"></div>
+      <div class="detail-actions">
+        <button class="btn ghost" onclick="goNeighbor(-1)">← 前一天</button>
+        <button class="btn ghost" onclick="goNeighbor(1)">后一天 →</button>
+        ${exists ? '<button class="btn danger" onclick="deleteEntry()">删除这篇</button>' : ''}
+      </div>
+    </div>`;
+
+  document.getElementById('datePicker').addEventListener('change', ev => {
+    if (ev.target.value) { saveCurrent(date, true); navTo({ view: 'day', date: ev.target.value, idx: 0 }); }
+  });
+  document.getElementById('moodAddBtn').addEventListener('click', addMoodFlow);
+  FIELD_DEFS.forEach(f => {
+    document.getElementById('fld-' + f.key).addEventListener('input', () => saveCurrent(date));
+  });
+  renderBackupReminder();
+}
+
+let curMood = '';
+let curIdx = 0;
+function pickMood(name) {
+  const date = document.getElementById('datePicker').value;
+  curMood = (curMood === name) ? '' : name;
+  document.querySelectorAll('.mood-chip').forEach(c => {
+    c.classList.toggle('selected', c.dataset.mood === curMood);
+  });
+  saveCurrent(date);
+}
+
+function addMoodFlow() {
+  const btn = document.getElementById('moodAddBtn');
+  if (document.getElementById('moodInput')) return;
+  const input = document.createElement('input');
+  input.id = 'moodInput';
+  input.className = 'mood-input';
+  input.placeholder = '心情名…';
+  input.maxLength = 8;
+  btn.replaceWith(input);
+  input.focus();
+  const commit = () => {
+    const v = input.value.trim();
+    if (v && !store.moods.some(m => m.name === v)) {
+      store.moods.push({ name: v, color: MOOD_COLORS[store.moods.length % MOOD_COLORS.length] });
+      saveStore();
+    }
+    const date = document.getElementById('datePicker').value;
+    const vals = collectFields();
+    const mood = v || curMood;
+    renderDay(date, curIdx, { mood, fields: vals });
+    saveCurrent(date, true);
+  };
+  input.addEventListener('keydown', ev => { if (ev.key === 'Enter') commit(); });
+  input.addEventListener('blur', commit);
+}
+
+function collectFields() {
+  const o = {};
+  FIELD_DEFS.forEach(f => { o[f.key] = document.getElementById('fld-' + f.key).value; });
+  return o;
+}
+
+let saveTimer = null;
+function saveCurrent(date, silent) {
+  const fields = collectFields();
+  const mood = curMood;
+  const hasContent = mood || FIELD_DEFS.some(f => fields[f.key].trim());
+  const arr = getEntries(date);
+  const exists = curIdx < arr.length;
+  if (!hasContent && !exists) return;
+  setEntry(date, curIdx, { mood, ...fields, ts: exists ? arr[curIdx].ts : Date.now() });
+  renderSidebar();
+  const tip = document.getElementById('saveState');
+  if (tip && !silent) {
+    tip.textContent = '保存中…';
+    tip.className = 'save-state';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { tip.textContent = '✓ 已自动保存'; tip.className = 'save-state saved'; }, 300);
+  }
+}
+
+function goNeighbor(delta) {
+  const date = document.getElementById('datePicker').value;
+  saveCurrent(date, true);
+  const d = new Date(date + 'T00:00:00');
+  d.setDate(d.getDate() + delta);
+  const nd = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  curMood = '';
+  navTo({ view: 'day', date: nd, idx: 0 });
+}
+
+function addAnother() {
+  const date = document.getElementById('datePicker').value;
+  saveCurrent(date, true);
+  navTo({ view: 'day', date, idx: getEntries(date).length });
+}
+
+function deleteEntry() {
+  const date = document.getElementById('datePicker').value;
+  if (!confirm(`确定删除 ${fmtDateCN(date)} 的第 ${curIdx + 1} 篇日记吗？删除后找不回来哦`)) return;
+  const arr = store.entries[date];
+  arr.splice(curIdx, 1);
+  if (arr.length === 0) delete store.entries[date];
+  saveStore();
+  const [y, m] = date.split('-').map(Number);
+  navTo({ view: 'month', year: y, month: m });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ==========================================================
+   独立数据迁移模块（批量导入）
+   与日记新增/编辑逻辑完全隔离：只读 store 做重复检测，
+   仅在确认导入时向 store.entries 的数组末尾追加记录。
+   ========================================================== */
+const IMP_TARGETS = [
+  { key: 'date', label: '日期（必填）', required: true },
+  { key: 'time', label: '时间（可选）' },
+  { key: 'mood', label: '心情' },
+  ...FIELD_DEFS,
+];
+let impState = null; // { headers, rows, fileName, mapping }
+
+/* ---------- 文件解析 ---------- */
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  if (inQuotes) throw new Error('CSV 引号未闭合，文件可能损坏');
+  row.push(field);
+  if (row.length > 1 || row[0] !== '') rows.push(row);
+  if (rows.length < 2) throw new Error('CSV 内容为空或没有数据行');
+  const headers = rows[0].map(h => h.trim().replace(/^\uFEFF/, ''));
+  if (headers.some(h => !h)) throw new Error('CSV 表头存在空列名');
+  const body = rows.slice(1).map((r, i) => {
+    if (r.length !== headers.length)
+      throw new Error(`第 ${i + 2} 行列数（${r.length}）与表头（${headers.length}）不一致`);
+    const o = {};
+    headers.forEach((h, j) => { o[h] = r[j]; });
+    return o;
+  });
+  return { headers, rows: body };
+}
+
+function parseJSONImport(text) {
+  const clean = String(text).replace(/^\uFEFF/, '').trim();
+  let data;
+  try { data = JSON.parse(clean); }
+  catch (err) { throw new Error('JSON 解析失败：' + err.message); }
+  let arr = null;
+  if (Array.isArray(data)) arr = data;
+  else if (data && Array.isArray(data.entries)) arr = data.entries;
+  else if (data && data.entries && typeof data.entries === 'object') {
+    // 支持本应用备份文件：{ 日期: [记录] }
+    arr = [];
+    Object.keys(data.entries).forEach(d => {
+      data.entries[d].forEach(e => arr.push(Object.assign({ date: d }, e)));
+    });
+  } else if (data) {
+    const k = Object.keys(data).find(k => Array.isArray(data[k]));
+    if (k) arr = data[k];
+  }
+  if (!arr) throw new Error('未找到日记数组（支持日记对象数组或本应用备份 JSON）');
+  if (!arr.length) throw new Error('文件中没有记录');
+  if (!arr.every(x => x && typeof x === 'object' && !Array.isArray(x)))
+    throw new Error('JSON 中存在非对象记录');
+  const headers = [...new Set(arr.flatMap(o => Object.keys(o)))];
+  const rows = arr.map(o => {
+    const r = {};
+    headers.forEach(h => { r[h] = (o[h] == null ? '' : String(o[h])); });
+    return r;
+  });
+  return { headers, rows };
+}
+
+function guessMapping(headers) {
+  const find = (...keys) => headers.find(h => keys.some(k => h.toLowerCase().includes(k.toLowerCase()))) || '';
+  const m = {
+    date: find('date', '日期', 'day', '时间'),
+    time: find('time', '时间', '时刻', '时分'),
+    mood: find('mood', '心情', '情绪', 'emotion'),
+  };
+  FIELD_DEFS.forEach(f => { m[f.key] = headers.find(h => h === f.label || h.toLowerCase() === f.key) || ''; });
+  return m;
+}
+
+function impVal(row, header) {
+  return header ? String(row[header] == null ? '' : row[header]).trim() : '';
+}
+
+function normalizeDate(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return null;
+  let m = s.match(/(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/);
+  if (!m) m = s.match(/(\d{4})(\d{2})(\d{2})/);
+  if (m) {
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return `${y}-${pad(mo)}-${pad(d)}`;
+    return null;
+  }
+  const t = Date.parse(s);
+  if (!isNaN(t)) {
+    const d = new Date(t);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  return null;
+}
+
+function parseTs(date, timeVal, idx) {
+  const base = new Date(date + 'T00:00:00').getTime();
+  const s = String(timeVal || '').trim();
+  const m = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return base + (+m[1]) * 3600000 + (+m[2]) * 60000 + (+m[3] || 0) * 1000;
+  const t = Date.parse(s);
+  if (s && !isNaN(t)) return t;
+  return base + idx; // 无时间时保留文件中的原始顺序
+}
+
+function entryKey(date, e) {
+  return [date, e.mood || '', e.f1 || '', e.f2 || '', e.f3 || '', e.f4 || '']
+    .map(x => String(x).trim()).join('|');
+}
+
+/* ---------- 预览 + 重复检测 ---------- */
+function buildPreview() {
+  const m = impState.mapping;
+  const existing = new Set();
+  Object.keys(store.entries).forEach(d => {
+    store.entries[d].forEach(e => existing.add(entryKey(d, e)));
+  });
+  const seen = new Set();
+  const valid = [], skipped = [];
+  impState.rows.forEach((row, i) => {
+    const dateRaw = impVal(row, m.date);
+    const date = normalizeDate(dateRaw);
+    if (!date) { skipped.push({ row: i + 1, reason: `日期无法识别：「${dateRaw || '（空）'}」` }); return; }
+    const e = { mood: impVal(row, m.mood) };
+    FIELD_DEFS.forEach(f => { e[f.key] = impVal(row, m[f.key]); });
+    if (!e.mood && !FIELD_DEFS.some(f => e[f.key])) {
+      skipped.push({ row: i + 1, reason: '没有可导入的内容（心情与 4 个字段都为空）' });
+      return;
+    }
+    e.ts = parseTs(date, impVal(row, m.time), i);
+    const key = entryKey(date, e);
+    if (existing.has(key)) { skipped.push({ row: i + 1, reason: '与已有日记重复' }); return; }
+    if (seen.has(key)) { skipped.push({ row: i + 1, reason: '文件内重复' }); return; }
+    seen.add(key);
+    valid.push({ date, e });
+  });
+  return { valid, skipped, dupCount: skipped.filter(s => s.reason.includes('重复')).length };
+}
+
+/* ---------- 自动备份（失败即中止导入） ---------- */
+function backupAndDownload() {
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const name = `mood-diary-backup-${stamp}.json`;
+  const snapshot = JSON.stringify(store, null, 2);
+  localStorage.setItem('mood-diary-v1-backup', snapshot);
+  try {
+    const blob = new Blob([snapshot], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    throw new Error('自动备份下载失败，已停止导入（请检查浏览器下载权限）：' + err.message);
+  }
+  return name;
+}
+
+/* ---------- 执行导入 ---------- */
+function applyImport() {
+  const p = buildPreview();
+  if (!p.valid.length) { showImpError('没有可导入的记录，请检查映射和文件内容'); return; }
+  let backupName;
+  try { backupName = backupAndDownload(); }
+  catch (err) { showImpError(err.message); return; }
+
+  const affected = new Set();
+  const years = new Set();
+  p.valid.forEach(({ date, e }) => {
+    if (e.mood && !store.moods.some(m => m.name === e.mood)) {
+      store.moods.push({ name: e.mood, color: MOOD_COLORS[store.moods.length % MOOD_COLORS.length] });
+    }
+    const arr = store.entries[date] || (store.entries[date] = []);
+    arr.push(e);
+    affected.add(date);
+    years.add(Number(date.slice(0, 4)));
+  });
+  // 按原始时间排序，同日多篇保持独立且有序
+  affected.forEach(d => {
+    const base = new Date(d + 'T00:00:00').getTime();
+    store.entries[d].sort((a, b) => (a.ts == null ? base : a.ts) - (b.ts == null ? base : b.ts));
+  });
+  saveStore();
+  impState = null;
+  renderSidebar();
+  renderImportResult(p.valid.length, p.skipped, backupName, [...years].sort((a, b) => b - a));
+}
+
+/* ---------- 导入视图 ---------- */
+function renderImport() {
+  const hasFile = !!impState;  let html = `
+    <div class="crumb"><a onclick="navTo({view:'year', year:${new Date().getFullYear()}})">心情记事本</a> / 导入历史日记</div>
+    <div class="month-head">
+      <div>
+        <h1 class="page-title">导入历史日记</h1>
+        <div class="page-sub">支持 CSV、JSON · 独立迁移，不修改任何现有日记</div>
+      </div>
+    </div>
+    <div class="imp-card">
+      <div class="imp-title">${LEAF_ICON}第一步 · 选择文件</div>
+      <label class="file-drop">
+        <input type="file" id="impFile" accept=".csv,.json">
+        ${hasFile
+          ? `已选择：${escapeHtml(impState.fileName)} · 共 ${impState.rows.length} 条原始记录`
+          : '点击选择 CSV 或 JSON 文件<br>（也支持导入本应用导出的备份 JSON）'}
+      </label>
+      <div id="impErr1"></div>
+      ${hasFile ? '<div class="imp-actions"><button class="btn ghost" onclick="resetImport()">重新选择</button></div>' : ''}
+    </div>`;
+  if (hasFile) html += impMappingHtml() + impPreviewHtml();
+  main.innerHTML = html;
+
+  const fileInput = document.getElementById('impFile');
+  if (fileInput) fileInput.addEventListener('change', ev => {
+    if (ev.target.files && ev.target.files[0]) handleFile(ev.target.files[0]);
+  });
+  if (hasFile) {
+    IMP_TARGETS.forEach(t => {
+      const sel = document.getElementById('map-' + t.key);
+      if (sel) sel.addEventListener('change', ev => { impState.mapping[t.key] = ev.target.value; renderImport(); });
+    });
+    const btn = document.getElementById('impConfirm');
+    if (btn) btn.addEventListener('click', applyImport);
+  }
+  renderBackupReminder();
+}
+
+function impMappingHtml() {
+  return `<div class="imp-card">
+    <div class="imp-title">${LEAF_ICON}第二步 · 字段映射</div>
+    ${IMP_TARGETS.map(t => `
+      <div class="map-row">
+        <label>${t.label}${t.required ? ' *' : ''}</label>
+        <select id="map-${t.key}">
+          <option value="">不导入</option>
+          ${impState.headers.map(h => `<option value="${escapeHtml(h)}" ${impState.mapping[t.key] === h ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('')}
+        </select>
+      </div>`).join('')}
+    <div style="font-size:12px;color:var(--ink-soft);margin-top:6px;">已按列名自动猜测映射，可手动调整；未映射的字段保持为空，不影响其他记录。</div>
+  </div>`;
+}
+
+function impPreviewHtml() {
+  if (!impState.mapping.date) {
+    return `<div class="imp-card"><div class="imp-title">${LEAF_ICON}第三步 · 导入预览</div><div class="imp-warn">请先在上方把某一列映射为「日期（必填）」</div></div>`;
+  }
+  const p = buildPreview();
+  const samples = p.valid.slice(0, 5).map(v => {
+    const t = FIELD_DEFS.map(f => v.e[f.key]).filter(Boolean).join(' · ') || '（空）';
+    return `<tr><td>${v.date}</td><td>${escapeHtml(v.e.mood || '—')}</td><td>${escapeHtml(t.slice(0, 80))}</td></tr>`;
+  }).join('');
+  const skipList = p.skipped.length
+    ? `<div class="imp-warn" style="margin-top:14px;margin-bottom:0;">以下 ${p.skipped.length} 条未导入（逐条列出，不会静默丢弃）：<div class="imp-skip-list">${p.skipped.slice(0, 50).map(s => `第 ${s.row} 行 · ${escapeHtml(s.reason)}`).join('<br>')}${p.skipped.length > 50 ? `<br>…还有 ${p.skipped.length - 50} 条` : ''}</div></div>`
+    : '';
+  return `<div class="imp-card">
+    <div class="imp-title">${LEAF_ICON}第三步 · 导入预览</div>
+    <div class="imp-stat">
+      <div class="s"><b>${p.valid.length}</b>篇可导入</div>
+      <div class="s"><b>${p.dupCount}</b>条重复跳过</div>
+      <div class="s"><b>${p.skipped.length - p.dupCount}</b>条无效跳过</div>
+    </div>
+    ${samples ? `<table class="preview-table"><thead><tr><th>日期</th><th>心情</th><th>内容预览</th></tr></thead><tbody>${samples}</tbody></table>` : ''}
+    ${skipList}
+    <div class="imp-actions">
+      <button class="btn" id="impConfirm" ${p.valid.length ? '' : 'disabled'}>确认导入 ${p.valid.length} 篇</button>
+    </div>
+    <div style="font-size:12px;color:var(--ink-soft);margin-top:10px;text-align:right;">确认前自动下载完整备份，导入后按原始日期归档到对应年份 / 月份</div>
+  </div>`;
+}
+
+function renderImportResult(count, skipped, backupName, years) {
+  const y = years[0] || new Date().getFullYear();
+  main.innerHTML = `
+    <div class="crumb"><a onclick="navTo({view:'year', year:${y}})">心情记事本</a> / 导入完成</div>
+    <div class="month-head"><div><h1 class="page-title">导入完成</h1><div class="page-sub">历史日记已归档到 ${years.join('、')} 年</div></div></div>
+    <div class="imp-card">
+      <div class="imp-ok">✓ 成功导入 ${count} 篇日记。备份文件 <b>${escapeHtml(backupName)}</b> 已自动下载，浏览器内也留存了一份。</div>
+      ${skipped.length
+        ? `<div class="imp-warn">跳过 ${skipped.length} 条（未静默丢弃）：<div class="imp-skip-list">${skipped.slice(0, 50).map(s => `第 ${s.row} 行 · ${escapeHtml(s.reason)}`).join('<br>')}${skipped.length > 50 ? `<br>…还有 ${skipped.length - 50} 条` : ''}</div></div>`
+        : '<div class="imp-ok">全部记录均有效，没有跳过任何数据。</div>'}
+      <div class="imp-actions">
+        <button class="btn ghost" onclick="navTo({view:'year', year:${y}})">去看归档</button>
+        <button class="btn" onclick="resetImport()">继续导入</button>
+      </div>
+    </div>`;
+  renderBackupReminder();
+}
+
+function handleFile(file) {
+  const name = file.name.toLowerCase();
+  const isCSV = name.endsWith('.csv');
+  const isJSON = name.endsWith('.json');
+  if (!isCSV && !isJSON) { showImpError('仅支持 .csv 或 .json 文件'); return; }
+  const reader = new FileReader();
+  reader.onerror = () => showImpError('文件读取失败，请重试');
+  reader.onload = () => {
+    try {
+      const parsed = isCSV ? parseCSV(String(reader.result)) : parseJSONImport(String(reader.result));
+      impState = { ...parsed, fileName: file.name, mapping: guessMapping(parsed.headers) };
+      renderImport();
+    } catch (err) {
+      showImpError(err.message);
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function resetImport() {
+  impState = null;
+  renderImport();
+}
+
+function showImpError(msg) {
+  const box = document.getElementById('impErr1');
+  if (box) box.innerHTML = `<div class="imp-error">⚠ ${escapeHtml(msg)}</div>`;
+}
+
+/* ---------- 移动端侧边栏 ---------- */
+const sidebar = document.getElementById('sidebar');
+const mask = document.getElementById('mask');
+document.getElementById('menuBtn').onclick = () => {
+  sidebar.classList.add('open');
+  mask.classList.add('show');
+  document.body.classList.add('sidebar-open');
+};
+function closeSidebar() {
+  sidebar.classList.remove('open');
+  mask.classList.remove('show');
+  document.body.classList.remove('sidebar-open');
+}
+mask.onclick = closeSidebar;
+
+/* ---------- 启动 ---------- */
+render();
+
+/* ---------- 离线支持（仅 https / 本地测试） ---------- */
+if ('serviceWorker' in navigator
+    && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
