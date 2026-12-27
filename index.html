@@ -475,6 +475,10 @@
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(143, 107, 72, 0.12);
   }
+  #fld-f1::placeholder {
+    color: #B6AC9E;
+    opacity: 1;
+  }
 
   /* 心情选择 */
   .mood-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -676,7 +680,7 @@ const STORE_KEY = 'mood-diary-v1';
 const LAST_EXPORT_KEY = 'mood-diary-v1-last-export';
 const BACKUP_REMINDER_DAYS = 60;
 const FIELD_DEFS = [
-  { key: 'f1', label: '小心思' },
+  { key: 'f1', label: '小心思', placeholder: '我的小灵仙你还在我的身边吗？如果在的话，你好鸭~' },
   { key: 'f2', label: '再说点什么吧' },
   { key: 'f3', label: '还有就是' },
   { key: 'f4', label: '随便写写' },
@@ -1055,7 +1059,7 @@ function renderDay(date, idx, draft) {
   const fields = FIELD_DEFS.map(f => `
     <div class="field-group">
       <div class="field-label"><span class="f-icon">${LEAF_ICON}</span>${f.label}</div>
-      <textarea id="fld-${f.key}" placeholder="写点什么…">${escapeHtml(e[f.key] || '')}</textarea>
+      <textarea id="fld-${f.key}" placeholder="${escapeHtml(f.placeholder || '写点什么…')}">${escapeHtml(e[f.key] || '')}</textarea>
     </div>`).join('');
 
   main.innerHTML = `
