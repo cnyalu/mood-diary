@@ -131,7 +131,7 @@
 
   .backup-reminder {
     position: relative;
-    display: flex;
+    display: none;
     align-items: center;
     gap: 16px;
     margin-bottom: 24px;
@@ -275,6 +275,41 @@
   }
   .year-hero .big { font-size: 56px; font-weight: 700; letter-spacing: 4px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,255,255,0.75); }
   .year-hero .small { font-size: 14px; color: #6B6053; margin-top: 8px; letter-spacing: 2px; }
+  .year-tools {
+    display: flex;
+    justify-content: flex-end;
+    margin: -22px 2px 24px;
+    position: relative;
+    z-index: 2;
+  }
+  .year-delete-trigger {
+    padding: 6px 2px;
+    border: 0;
+    background: transparent;
+    color: #9B8570;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: rgba(155, 133, 112, 0.35);
+    text-underline-offset: 4px;
+  }
+  .year-delete-trigger:hover { color: #A45A4A; }
+  .delete-year-panel {
+    margin: -8px 0 24px;
+    padding: 16px 18px;
+    border: 1px solid #E3C7BF;
+    border-radius: 14px;
+    background: #FCF4F0;
+    color: #7C5B4E;
+    box-shadow: 0 8px 22px rgba(120, 85, 62, 0.06);
+  }
+  .delete-year-panel[hidden] { display: none; }
+  .delete-year-title { font-size: 14px; font-weight: 700; color: #795245; margin-bottom: 6px; }
+  .delete-year-text { font-size: 12px; line-height: 1.85; color: #8D6D5E; }
+  .delete-year-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+  .delete-year-actions .btn { padding: 8px 14px; font-size: 12px; }
   .month-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -649,7 +684,7 @@
     .map-row { grid-template-columns: 1fr; gap: 4px; }
     .preview-table td, .preview-table th { padding: 7px 6px; }
     .detail-card { padding: 22px 18px; }
-    .backup-reminder { flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 14px 15px; }
+    .backup-reminder { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; padding: 14px 15px; }
     .backup-reminder .br-icon { width: 40px; height: 40px; }
     .backup-reminder .br-copy { flex: 1 1 calc(100% - 56px); }
     .backup-reminder .br-btn { width: 100%; padding: 10px 16px; }
@@ -771,6 +806,22 @@ function backupInfo() {
   if (days > BACKUP_REMINDER_DAYS) return { kind: 'stale', total, days, last };
   return { kind: 'ok', total, days, last };
 }
+function reminderWindow(now) {
+  const base = now || new Date();
+  const year = base.getFullYear(), month = base.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const start = new Date(year, month, daysInMonth - 4, 0, 0, 0, 0);
+  const end = new Date(year, month + 1, 1, 0, 0, 0, 0);
+  const nowTs = base.getTime();
+  return { start, end, inWindow: nowTs >= start.getTime() && nowTs < end.getTime() };
+}
+function shouldShowBackupReminder(now) {
+  const info = backupInfo();
+  if (!info) return false;
+  const win = reminderWindow(now);
+  if (!win.inWindow) return false;
+  return !info.last || info.last < win.start.getTime();
+}
 function isMobileDevice() {
   const ua = navigator.userAgent || '';
   return /Android|iPhone|iPad|iPod/i.test(ua)
@@ -875,12 +926,12 @@ document.getElementById('importBtn').onclick = () => navTo({ view: 'import' });
 function renderBackupReminder() {
   const old = document.getElementById('backupReminder');
   if (old) old.remove();
+  if (!shouldShowBackupReminder()) return;
   const info = backupInfo();
-  if (!info || info.kind === 'ok') return;
   const title = info.kind === 'never' ? '这些心情还没有备份过' : `上次导出是 ${info.days} 天前`;
   const sub = info.kind === 'never'
-    ? '导出一份备份文件，传到电脑里留个底。'
-    : '日记还只在这台手机上。现在导出一份，传到电脑里收好。';
+    ? '月底啦，导出一份备份文件，传到电脑里留个底。'
+    : '月底啦，日记还只在这台手机上。现在导出一份，传到电脑里收好。';
   main.insertAdjacentHTML('afterbegin', `
     <div class="backup-reminder" id="backupReminder" role="status">
       <div class="br-icon" aria-hidden="true">
@@ -963,8 +1014,44 @@ function renderYear(year) {
       <div class="big">${year}</div>
       <div class="small">共写下 ${total} 篇心情 · 12 个月的故事</div>
     </div>
+    ${total ? `<div class="year-tools">
+      <button class="year-delete-trigger" id="deleteYearBtn" type="button" onclick="openDeleteYear(${year})">删除整年数据</button>
+    </div>
+    <div class="delete-year-panel" id="deleteYearPanel" hidden>
+      <div class="delete-year-title">删除 ${year} 年的全部记录？</div>
+      <div class="delete-year-text">这一年共有 ${total} 篇心情。删除后无法恢复；如果还想留个底，请先导出备份。</div>
+      <div class="delete-year-actions">
+        <button class="btn ghost" type="button" onclick="closeDeleteYear()">取消</button>
+        <button class="btn danger" type="button" onclick="deleteWholeYear(${year})">确认删除</button>
+      </div>
+    </div>` : ''}
     <div class="month-grid">${cards}</div>`;
   renderBackupReminder();
+}
+function openDeleteYear() {
+  const panel = document.getElementById('deleteYearPanel');
+  if (!panel) return;
+  panel.hidden = false;
+  panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function closeDeleteYear() {
+  const panel = document.getElementById('deleteYearPanel');
+  if (panel) panel.hidden = true;
+}
+function deleteWholeYear(year) {
+  const prefix = `${year}-`;
+  let removed = 0;
+  Object.keys(store.entries).forEach(k => {
+    if (!k.startsWith(prefix)) return;
+    removed += store.entries[k].length;
+    delete store.entries[k];
+  });
+  store.years = store.years.filter(y => y !== year);
+  saveStore();
+  showToast(`已删除 ${year} 年的全部记录`);
+  const remaining = allYears();
+  const nextYear = remaining.find(y => y !== year) || new Date().getFullYear();
+  navTo({ view: 'year', year: nextYear });
 }
 
 /* ---------- 月份页（日记卡片） ---------- */
