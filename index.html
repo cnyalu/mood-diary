@@ -275,41 +275,6 @@
   }
   .year-hero .big { font-size: 56px; font-weight: 700; letter-spacing: 4px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,255,255,0.75); }
   .year-hero .small { font-size: 14px; color: #6B6053; margin-top: 8px; letter-spacing: 2px; }
-  .year-tools {
-    display: flex;
-    justify-content: flex-end;
-    margin: -22px 2px 24px;
-    position: relative;
-    z-index: 2;
-  }
-  .year-delete-trigger {
-    padding: 6px 2px;
-    border: 0;
-    background: transparent;
-    color: #9B8570;
-    font-family: inherit;
-    font-size: 12px;
-    letter-spacing: 0.5px;
-    cursor: pointer;
-    text-decoration: underline;
-    text-decoration-color: rgba(155, 133, 112, 0.35);
-    text-underline-offset: 4px;
-  }
-  .year-delete-trigger:hover { color: #A45A4A; }
-  .delete-year-panel {
-    margin: -8px 0 24px;
-    padding: 16px 18px;
-    border: 1px solid #E3C7BF;
-    border-radius: 14px;
-    background: #FCF4F0;
-    color: #7C5B4E;
-    box-shadow: 0 8px 22px rgba(120, 85, 62, 0.06);
-  }
-  .delete-year-panel[hidden] { display: none; }
-  .delete-year-title { font-size: 14px; font-weight: 700; color: #795245; margin-bottom: 6px; }
-  .delete-year-text { font-size: 12px; line-height: 1.85; color: #8D6D5E; }
-  .delete-year-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
-  .delete-year-actions .btn { padding: 8px 14px; font-size: 12px; }
   .month-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -1021,44 +986,8 @@ function renderYear(year) {
       <div class="big">${year}</div>
       <div class="small">共写下 ${total} 篇心情 · 12 个月的故事</div>
     </div>
-    ${total ? `<div class="year-tools">
-      <button class="year-delete-trigger" id="deleteYearBtn" type="button" onclick="openDeleteYear(${year})">删除整年数据</button>
-    </div>
-    <div class="delete-year-panel" id="deleteYearPanel" hidden>
-      <div class="delete-year-title">删除 ${year} 年的全部记录？</div>
-      <div class="delete-year-text">这一年共有 ${total} 篇心情。删除后无法恢复；如果还想留个底，请先导出备份。</div>
-      <div class="delete-year-actions">
-        <button class="btn ghost" type="button" onclick="closeDeleteYear()">取消</button>
-        <button class="btn danger" type="button" onclick="deleteWholeYear(${year})">确认删除</button>
-      </div>
-    </div>` : ''}
     <div class="month-grid">${cards}</div>`;
   renderBackupReminder();
-}
-function openDeleteYear() {
-  const panel = document.getElementById('deleteYearPanel');
-  if (!panel) return;
-  panel.hidden = false;
-  panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-}
-function closeDeleteYear() {
-  const panel = document.getElementById('deleteYearPanel');
-  if (panel) panel.hidden = true;
-}
-function deleteWholeYear(year) {
-  const prefix = `${year}-`;
-  let removed = 0;
-  Object.keys(store.entries).forEach(k => {
-    if (!k.startsWith(prefix)) return;
-    removed += store.entries[k].length;
-    delete store.entries[k];
-  });
-  store.years = store.years.filter(y => y !== year);
-  saveStore();
-  showToast(`已删除 ${year} 年的全部记录`);
-  const remaining = allYears();
-  const nextYear = remaining.find(y => y !== year) || new Date().getFullYear();
-  navTo({ view: 'year', year: nextYear });
 }
 
 /* ---------- 月份页（日记卡片） ---------- */
