@@ -855,7 +855,7 @@ function showToast(msg) {
 
 /* ================= 路由与渲染 ================= */
 const main = document.getElementById('main');
-let state = { view: 'year', year: new Date().getFullYear() };
+let state;
 
 function navTo(s) {
   state = s;
@@ -865,10 +865,17 @@ function navTo(s) {
 }
 
 function allYears() {
-  const ys = new Set([new Date().getFullYear(), ...store.years]);
+  const ys = new Set(store.years);
   Object.keys(store.entries).forEach(k => ys.add(Number(k.slice(0, 4))));
+  if (!ys.size) ys.add(new Date().getFullYear());
   return [...ys].sort((a, b) => b - a);
 }
+function initialYear() {
+  const ys = allYears();
+  const cy = new Date().getFullYear();
+  return ys.includes(cy) ? cy : (ys[0] || cy);
+}
+state = { view: 'year', year: initialYear() };
 function countOf(year, month) {
   const prefix = month ? `${year}-${pad(month)}` : `${year}-`;
   return Object.keys(store.entries)
@@ -1009,7 +1016,7 @@ function renderYear(year) {
       </div>`;
   }
   main.innerHTML = `
-    <div class="crumb"><a onclick="navTo({view:'year', year:${new Date().getFullYear()}})">心情记事本</a> / ${year}</div>
+    <div class="crumb"><a onclick="navTo({view:'year', year:${initialYear()}})">心情记事本</a> / ${year}</div>
     <div class="year-hero">
       <div class="big">${year}</div>
       <div class="small">共写下 ${total} 篇心情 · 12 个月的故事</div>
@@ -1498,7 +1505,7 @@ function applyImport() {
 /* ---------- 导入视图 ---------- */
 function renderImport() {
   const hasFile = !!impState;  let html = `
-    <div class="crumb"><a onclick="navTo({view:'year', year:${new Date().getFullYear()}})">心情记事本</a> / 导入历史日记</div>
+    <div class="crumb"><a onclick="navTo({view:'year', year:${initialYear()}})">心情记事本</a> / 导入历史日记</div>
     <div class="month-head">
       <div>
         <h1 class="page-title">导入历史日记</h1>
